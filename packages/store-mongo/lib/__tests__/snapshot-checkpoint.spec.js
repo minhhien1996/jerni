@@ -2,7 +2,7 @@ const mongodb = require("mongodb");
 const makeStore = require("../makeStore");
 const { MongoClient } = mongodb;
 
-const URL = "mongodb://localhost:27017";
+const URL = (process.env.MONGODB_URL || "mongodb://127.0.0.1:27017");
 const SNAPSHOT_COLLECTION_NAME = "__snapshots_v1.0.0";
 
 describe("getLastSeenId() snapshot checkpoint", () => {

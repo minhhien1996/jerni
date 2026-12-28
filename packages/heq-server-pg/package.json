@@ -27,5 +27,8 @@
   "devDependencies": {
     "jest": "^25.4.0"
   },
-  "gitHead": "5eeb6a4b0cb6c6f7abd9af4a05b44ee90c9ce549"
+  "gitHead": "5eeb6a4b0cb6c6f7abd9af4a05b44ee90c9ce549",
+  "engines": {
+    "node": ">=20"
+  }
 }

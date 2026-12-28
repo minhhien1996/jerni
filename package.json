@@ -22,5 +22,8 @@
   "workspaces": [
     "packages/*",
     "examples/*"
-  ]
+  ],
+  "engines": {
+    "node": ">=20"
+  }
 }

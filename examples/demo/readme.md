@@ -15,7 +15,7 @@ In this demo, we will start an express server that serves 2 endpoints:
 
 > Before you start, make sure your machine has:
 >
-> 1. node v10 is required but node v12 is prefered.
+> 1. Node.js 20 or newer
 > 2. mongodb is listening on localhost:27017
 
 To start developing, you don't need to set up a full-pledge `heq-server`.

@@ -7,7 +7,7 @@ describe("Store", () => {
     const model = simpleModel();
     const store = await makeStore({
       name: "test_1",
-      url: "mongodb://localhost:27017",
+      url: (process.env.MONGODB_URL || "mongodb://127.0.0.1:27017"),
       dbName: "test_1",
       models: [model],
     });
@@ -44,7 +44,7 @@ describe("Store", () => {
     const model = simpleModel();
     const store = await makeStore({
       name: "test_2",
-      url: "mongodb://localhost:27017",
+      url: (process.env.MONGODB_URL || "mongodb://127.0.0.1:27017"),
       dbName: "test_2",
       models: [model],
     });
@@ -71,14 +71,14 @@ describe("Store", () => {
     const model = simpleModel();
     const storeForPublish = await makeStore({
       name: "test_3",
-      url: "mongodb://localhost:27017",
+      url: (process.env.MONGODB_URL || "mongodb://127.0.0.1:27017"),
       dbName: "test_3",
       models: [model],
     });
 
     const storeForSubscribe = await makeStore({
       name: "test_3",
-      url: "mongodb://localhost:27017",
+      url: (process.env.MONGODB_URL || "mongodb://127.0.0.1:27017"),
       dbName: "test_3",
       models: [model],
     });
@@ -113,7 +113,7 @@ function simpleModel() {
 }
 
 async function clean(dbName) {
-  const client = await MongoClient.connect("mongodb://localhost:27017", {
+  const client = await MongoClient.connect((process.env.MONGODB_URL || "mongodb://127.0.0.1:27017"), {
     useNewUrlParser: true,
     useUnifiedTopology: true,
   });
