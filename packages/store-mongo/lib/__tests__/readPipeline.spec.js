@@ -38,7 +38,7 @@ describe("readPipeline(pipeline, opts)", () => {
 
     const store = await makeStore({
       name: "aggregate_match",
-      url: "mongodb://localhost:27017",
+      url: (process.env.MONGODB_URL || "mongodb://127.0.0.1:27017"),
       dbName: "aggregate_match",
       models: [model],
     });
@@ -103,7 +103,7 @@ describe("readPipeline(pipeline, opts)", () => {
 
     const store = await makeStore({
       name: "hooks_composable",
-      url: "mongodb://localhost:27017",
+      url: (process.env.MONGODB_URL || "mongodb://127.0.0.1:27017"),
       dbName: "hooks_composable",
       models: [model],
     });
@@ -192,7 +192,7 @@ describe("readPipeline(pipeline, opts)", () => {
 
     const store = await makeStore({
       name: "hooks_multiple_models",
-      url: "mongodb://localhost:27017",
+      url: (process.env.MONGODB_URL || "mongodb://127.0.0.1:27017"),
       dbName: "hooks_multiple_models",
       models: [model1, model2],
     });
@@ -337,7 +337,7 @@ describe("readPipeline(pipeline, opts)", () => {
 
     const store = await makeStore({
       name: "hooks_cross_model",
-      url: "mongodb://localhost:27017",
+      url: (process.env.MONGODB_URL || "mongodb://127.0.0.1:27017"),
       dbName: "hooks_cross_model",
       models: [itemModel, listModel],
     });
@@ -381,7 +381,7 @@ describe("readPipeline(pipeline, opts)", () => {
 });
 
 async function clean(dbName) {
-  const client = await MongoClient.connect("mongodb://localhost:27017", {
+  const client = await MongoClient.connect((process.env.MONGODB_URL || "mongodb://127.0.0.1:27017"), {
     useNewUrlParser: true,
     useUnifiedTopology: true,
   });

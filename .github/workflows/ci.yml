@@ -11,12 +11,13 @@ concurrency:
 
 jobs:
   test:
-    name: ${{ matrix.package }}
+    name: ${{ matrix.package }} (node ${{ matrix.node }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
+        node: [20, 22, 24]
         # jerni-dev has no test script, so it is not listed.
         package:
           - heq
@@ -58,11 +59,11 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: ${{ matrix.node }}
           cache: yarn
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile --ignore-engines
+        run: yarn install --frozen-lockfile
 
       - name: Install redis-cli
         if: matrix.package == 'heq-server-redis'

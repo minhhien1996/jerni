@@ -72,15 +72,4 @@ To start a synchronization
 }
 ```
 
-`jerni` and `jerni-dev` require node 10+ to run, while `@jerni/store-mongo` requires node 12. Therefore unless you're running node 12, you need to use these scripts:
-
-```json
-{
-  "scripts": {
-    "jerni-dev": "npx -p node@12 jerni-dev start ./journey.js",
-    "jerni": "NODE_ENV=production npx -p node@12 jerni start ./journey.js"
-  }
-}
-```
-
-> adding `npx -p node@12` will run the following command in node 12 (`-p` is short for `--platform`)
+`jerni`, `jerni-dev` and `@jerni/store-mongo` require Node.js 20 or newer.

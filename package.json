@@ -22,5 +22,11 @@
   "workspaces": [
     "packages/*",
     "examples/*"
-  ]
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "resolutions": {
+    "napi-build-utils": "^2.0.0"
+  }
 }

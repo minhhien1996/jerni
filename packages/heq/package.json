@@ -12,9 +12,6 @@
     "e2e": "BINARY=dist/heq ava",
     "pree2e": "yarn build"
   },
-  "engine": {
-    "node": "^>=12.0.0"
-  },
   "repository": "https://github.com/tungv/heq",
   "author": "Tung Vu <me@tungv.com>",
   "license": "ISC",
@@ -30,5 +27,8 @@
   "devDependencies": {
     "ava": "^0.25.0",
     "pkg": "^4.3.3"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

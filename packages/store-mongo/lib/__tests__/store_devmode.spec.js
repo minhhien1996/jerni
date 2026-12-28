@@ -7,7 +7,7 @@ describe("Dev mode", () => {
     const model = simpleModel();
     const store = await makeStore({
       name: "test_dev_1",
-      url: "mongodb://localhost:27017",
+      url: (process.env.MONGODB_URL || "mongodb://127.0.0.1:27017"),
       dbName: "test_dev_1",
       models: [model],
     });
@@ -35,7 +35,7 @@ function simpleModel() {
   };
 }
 async function clean(dbName) {
-  const client = await MongoClient.connect("mongodb://localhost:27017", {
+  const client = await MongoClient.connect((process.env.MONGODB_URL || "mongodb://127.0.0.1:27017"), {
     useNewUrlParser: true,
     useUnifiedTopology: true,
   });

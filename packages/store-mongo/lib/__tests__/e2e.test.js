@@ -2,7 +2,7 @@ const { MongoClient } = require("mongodb");
 const Model = require("../MongoDBReadModel");
 const makeStore = require("../makeStore");
 
-const { MONGODB = "mongodb://localhost:27017" } = process.env;
+const MONGODB = process.env.MONGODB_URL || "mongodb://127.0.0.1:27017";
 
 test("e2e", async () => {
   jest.setTimeout(10000);
@@ -144,7 +144,7 @@ test("e2e", async () => {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function clean(dbName) {
-  const client = await MongoClient.connect("mongodb://localhost:27017", {
+  const client = await MongoClient.connect((process.env.MONGODB_URL || "mongodb://127.0.0.1:27017"), {
     useNewUrlParser: true,
     useUnifiedTopology: true,
   });
