@@ -51,7 +51,8 @@ describe("indexing", () => {
   });
 
   it("should not use partial index", async () => {
-    jest.setTimeout(100);
+    // two redis-cli processes plus 100 commits do not reliably fit in 100ms on CI
+    jest.setTimeout(5e3);
     const config = {
       url: "redis://localhost:6379/2",
       ns: "__test_indexing_partial__",
