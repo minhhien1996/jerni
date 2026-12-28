@@ -47,8 +47,24 @@ describe("IO error handling", () => {
       expect(db).toEqual([1, 2]);
     } finally {
       server.destroy();
-      expect(logs.join("\n")).toMatchSnapshot();
     }
+
+    // The exact error text ("aborted", "ReadError", "ECONNREFUSED ::1" vs
+    // "127.0.0.1", ...) and the number of retries depend on the Node version
+    // and timing, so assert on the recovery sequence instead of a snapshot.
+    const indexOf = (pattern) => logs.findIndex((line) => pattern.test(line));
+    const kill = indexOf(/\[test\] kill/);
+    const reconnect = indexOf(/reconnection scheduled after \d+ms/);
+    const restored = indexOf(/\[test\] server restored/);
+    const event2 = indexOf(/handling event #2/);
+
+    expect(indexOf(/handling event #1/)).toBeGreaterThan(-1);
+    expect(kill).toBeGreaterThan(-1);
+    expect(reconnect).toBeGreaterThan(kill);
+    expect(restored).toBeGreaterThan(reconnect);
+    expect(event2).toBeGreaterThan(restored);
+    // reconnects resume after the last handled event
+    expect(logs.slice(kill).join("\n")).toContain("'last-event-id': '1'");
   });
 });
 

@@ -199,61 +199,18 @@ Array [
   "[INF] start receiving data",
   "[DBG] handling events #1 - #20",
   "[DBG] default error handler",
-  "[ERR] Error: failed for some reason
-    at transform (**)
-    at Object.handleEvents (**)
-    at processTicksAndRejections (**)
-    at <anonymous> (**)
-    at async Promise.all (**)
-    at handleEvents (**)
-    at Object.output [as begin] (**)
-    at output (**)
-    at Object.<anonymous> (**)",
+  "[ERR] Error: failed for some reason",
   "[ERR] onError failed to complete with error=failed for some reason",
-  "[DBG] Error: failed for some reason
-    at transform (**)
-    at Object.handleEvents (**)
-    at processTicksAndRejections (**)
-    at <anonymous> (**)
-    at async Promise.all (**)
-    at handleEvents (**)
-    at Object.output [as begin] (**)
-    at output (**)
-    at Object.<anonymous> (**)",
+  "[DBG] Error: failed for some reason",
   "[ERR] unrecoverable error happened while processing event #6",
   "[ERR] { type: 'type_5', payload: { key: 5 }, id: 6 }",
   "[DBG] done",
   "[ERR] failed for some reason",
-  "[DBG] Error: failed for some reason
-    at transform (**)
-    at Object.handleEvents (**)
-    at processTicksAndRejections (**)
-    at <anonymous> (**)
-    at async Promise.all (**)
-    at handleEvents (**)
-    at Object.output [as begin] (**)
-    at output (**)
-    at Object.<anonymous> (**)",
+  "[DBG] Error: failed for some reason",
   "[DBG] {
   ex: JerniUnrecoverableError: JerniUnrecoverableError
-      at <anonymous> (**)
-      at processTicksAndRejections (**)
-      at async Promise.all (**)
-      at handleEvents (**)
-      at Object.output [as begin] (**)
-      at output (**)
-      at Object.<anonymous> (**) {
     details: {
       originalError: Error: failed for some reason
-          at transform (**)
-          at Object.handleEvents (**)
-          at processTicksAndRejections (**)
-          at <anonymous> (**)
-          at async Promise.all (**)
-          at handleEvents (**)
-          at Object.output [as begin] (**)
-          at output (**)
-          at Object.<anonymous> (**),
       event: [Object],
       store: [Object],
       storeIndex: 0
@@ -668,66 +625,18 @@ Array [
   "[INF] start receiving data",
   "[DBG] handling events #1 - #20",
   "[DBG] default error handler",
-  "[ERR] TypeError: Cannot commit an event without \`type\`
-    at commit (**)
-    at Object.handleEvents (**)
-    at runMicrotasks (**)
-    at processTicksAndRejections (**)
-    at <anonymous> (**)
-    at async Promise.all (**)
-    at handleEvents (**)
-    at Object.output [as begin] (**)
-    at output (**)
-    at Object.<anonymous> (**)",
+  "[ERR] TypeError: Cannot commit an event without \`type\`",
   "[ERR] onError failed to complete with error=Cannot commit an event without \`type\`",
-  "[DBG] TypeError: Cannot commit an event without \`type\`
-    at commit (**)
-    at Object.handleEvents (**)
-    at runMicrotasks (**)
-    at processTicksAndRejections (**)
-    at <anonymous> (**)
-    at async Promise.all (**)
-    at handleEvents (**)
-    at Object.output [as begin] (**)
-    at output (**)
-    at Object.<anonymous> (**)",
+  "[DBG] TypeError: Cannot commit an event without \`type\`",
   "[ERR] unrecoverable error happened while processing event #3",
   "[ERR] { type: 'type_2', payload: { key: 2 }, id: 3 }",
   "[DBG] done",
   "[ERR] Cannot commit an event without \`type\`",
-  "[DBG] TypeError: Cannot commit an event without \`type\`
-    at commit (**)
-    at Object.handleEvents (**)
-    at runMicrotasks (**)
-    at processTicksAndRejections (**)
-    at <anonymous> (**)
-    at async Promise.all (**)
-    at handleEvents (**)
-    at Object.output [as begin] (**)
-    at output (**)
-    at Object.<anonymous> (**)",
+  "[DBG] TypeError: Cannot commit an event without \`type\`",
   "[DBG] {
   ex: JerniUnrecoverableError: JerniUnrecoverableError
-      at <anonymous> (**)
-      at runMicrotasks (**)
-      at processTicksAndRejections (**)
-      at async Promise.all (**)
-      at handleEvents (**)
-      at Object.output [as begin] (**)
-      at output (**)
-      at Object.<anonymous> (**) {
     details: {
       originalError: TypeError: Cannot commit an event without \`type\`
-          at commit (**)
-          at Object.handleEvents (**)
-          at runMicrotasks (**)
-          at processTicksAndRejections (**)
-          at <anonymous> (**)
-          at async Promise.all (**)
-          at handleEvents (**)
-          at Object.output [as begin] (**)
-          at output (**)
-          at Object.<anonymous> (**),
       event: [Object],
       store: [Object],
       storeIndex: 0
