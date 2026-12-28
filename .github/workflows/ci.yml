@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # jerni-dev has no test script, so it is not listed.
+        package:
+          - heq
+          - heq-migrate
+          - heq-server
+          - heq-server-pg
+          - heq-server-redis
+          - jerni
+          - store-mongo
+          - store-neo4j
+
+    # Every job gets the same service set; GitHub Actions cannot make a service
+    # conditional on a matrix value. Unused containers only cost startup time.
+    services:
+      mongo:
+        # Matches production today; the driver upgrade will add newer versions.
+        image: mongo:3.6
+        ports: ["27017:27017"]
+      redis:
+        image: redis:6
+        ports: ["6379:6379"]
+      postgres:
+        image: postgres:13
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["54320:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      neo4j:
+        image: neo4j:3.5
+        env:
+          NEO4J_AUTH: neo4j/test
+        ports: ["7687:7687"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 16
+          cache: yarn
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile --ignore-engines
+
+      - name: Install message-db schema
+        if: matrix.package == 'heq-server-pg'
+        env:
+          PGHOST: localhost
+          PGPORT: "54320"
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          dir=$(dirname "$(node -p "require.resolve('@eventide/message-db/package.json', {paths: ['packages/heq-server-pg']})")")
+          (cd "$dir/database" && ./install.sh)
+          psql -d message_store -c "ALTER ROLE message_store WITH LOGIN PASSWORD 'simple'"
+
+      - name: Wait for Neo4j
+        if: matrix.package == 'store-neo4j'
+        run: |
+          for i in $(seq 1 60); do
+            (echo > /dev/tcp/localhost/7687) 2>/dev/null && exit 0
+            sleep 2
+          done
+          echo "Neo4j did not start" && exit 1
+
+      - name: Test
+        working-directory: packages/${{ matrix.package }}
+        run: yarn test
