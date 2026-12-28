@@ -58,11 +58,15 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 16
+          node-version: 20
           cache: yarn
 
       - name: Install dependencies
         run: yarn install --frozen-lockfile --ignore-engines
+
+      - name: Install redis-cli
+        if: matrix.package == 'heq-server-redis'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq redis-tools
 
       - name: Install message-db schema
         if: matrix.package == 'heq-server-pg'
