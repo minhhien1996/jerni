@@ -12,6 +12,8 @@ const makeServer = async ({ port, queue: existingQueue }) => {
   const server = micro(service);
 
   return new Promise((resolve, reject) => {
+    // listen() reports failures such as EADDRINUSE via "error", not the callback
+    server.once("error", reject);
     server.listen(port, (err) => {
       if (err) {
         return reject(err);

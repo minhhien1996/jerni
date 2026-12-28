@@ -25,7 +25,10 @@ test("should report if redis cannot be connected", async t => {
     }),
   );
 
-  t.true(error.message.includes("Redis connection to localhost:9999 failed"));
+  // The exact wording depends on the redis client and Node version
+  // ("Redis connection to localhost:9999 failed" vs "connect ECONNREFUSED
+  // 127.0.0.1:9999"), so only assert on the refused connection to that port.
+  t.regex(error.message, /ECONNREFUSED .*:9999/);
 });
 
 // skip this because it's hard to reproduce on local machine

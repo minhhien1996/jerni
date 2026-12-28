@@ -6,9 +6,9 @@ function makeLogger(logLevel = makeLogger.LEVEL_DEBUG, masked = true) {
     let fmt = require("util").format(...args);
 
     if (masked) {
-      fmt = fmt
-        .replace(/at (.*) \(.*\)/g, "at $1 (**)")
-        .replace(/at \/.*/g, "at <anonymous> (**)");
+      // Drop stack frames: their names and count differ between Node versions
+      // (e.g. "runMicrotasks" only appears on Node 12-16).
+      fmt = fmt.replace(/\n\s*at .*/g, "");
     }
 
     logs.push(label + fmt);

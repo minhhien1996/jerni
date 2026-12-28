@@ -31,6 +31,9 @@
     "watchPathIgnorePatterns": [
       "<rootDir>/heq-migrate-progress.json",
       "<rootDir>/tests/fixtures/.*"
+    ],
+    "setupFiles": [
+      "<rootDir>/tests/setup.js"
     ]
   }
 }

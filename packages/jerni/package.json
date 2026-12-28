@@ -40,5 +40,10 @@
   },
   "pkg": {
     "scripts": "cli/**/*.js"
+  },
+  "jest": {
+    "setupFiles": [
+      "<rootDir>/tests/setup.js"
+    ]
   }
 }
