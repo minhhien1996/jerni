@@ -87,19 +87,13 @@ function model(name) {
 }
 
 async function dropDb(dbName) {
-  const client = await MongoClient.connect(URL, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  });
+  const client = await MongoClient.connect(URL);
   await client.db(dbName).dropDatabase();
   await client.close();
 }
 
 async function withSnapshots(dbName, fn) {
-  const client = await MongoClient.connect(URL, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  });
+  const client = await MongoClient.connect(URL);
   try {
     await fn(client.db(dbName).collection(SNAPSHOT_COLLECTION_NAME));
   } finally {

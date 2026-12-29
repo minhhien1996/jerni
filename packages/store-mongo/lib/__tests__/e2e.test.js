@@ -97,7 +97,7 @@ test("e2e", async () => {
     models: [model],
   });
 
-  (async function () {
+  const publishing = (async function () {
     for (const events of incomingBatchedEvents) {
       await sleep(10);
       await pub.handleEvents(events);
@@ -140,14 +140,15 @@ test("e2e", async () => {
       break;
     }
   }
+
+  await publishing;
+  await pub.dispose();
+  await sub.dispose();
 });
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function clean(dbName) {
-  const client = await MongoClient.connect((process.env.MONGODB_URL || "mongodb://127.0.0.1:27017"), {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  });
+  const client = await MongoClient.connect((process.env.MONGODB_URL || "mongodb://127.0.0.1:27017"));
   const db = client.db(dbName);
   await db.dropDatabase();
   await client.close();

@@ -17,12 +17,10 @@
   "author": "Tung Vu <me@tungv.com>",
   "license": "MIT",
   "dependencies": {
-    "mongo-heartbeat": "^1.1.0",
-    "mongodb": "^3.5.9",
-    "saslprep": "^1.0.3"
+    "mongodb": "~6.9.0"
   },
   "devDependencies": {
-    "jest": "^26.1.0"
+    "jest": "^29.7.0"
   },
   "peerDependencies": {
     "jerni": "^1.0.0-alpha.0"
@@ -37,5 +35,12 @@
   "engines": {
     "node": ">=20"
   },
-  "gitHead": "5eeb6a4b0cb6c6f7abd9af4a05b44ee90c9ce549"
+  "gitHead": "5eeb6a4b0cb6c6f7abd9af4a05b44ee90c9ce549",
+  "jest": {
+    "testEnvironment": "node",
+    "snapshotFormat": {
+      "escapeString": true,
+      "printBasicPrototype": true
+    }
+  }
 }

@@ -18,6 +18,7 @@ describe("Dev mode", () => {
 
     expect(await coll.countDocuments({})).toBe(0);
     expect(await store.getLastSeenId()).toBe(0);
+    await store.dispose();
   });
 });
 
@@ -35,10 +36,8 @@ function simpleModel() {
   };
 }
 async function clean(dbName) {
-  const client = await MongoClient.connect((process.env.MONGODB_URL || "mongodb://127.0.0.1:27017"), {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  });
+  const client = await MongoClient.connect((process.env.MONGODB_URL || "mongodb://127.0.0.1:27017"));
   const db = client.db(dbName);
   await db.dropDatabase();
+  await client.close();
 }

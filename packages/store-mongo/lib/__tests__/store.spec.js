@@ -37,6 +37,7 @@ describe("Store", () => {
         _id: 3,
       },
     ]);
+    await store.dispose();
   });
 
   it("should update last seen", async () => {
@@ -62,6 +63,7 @@ describe("Store", () => {
     const lastSeenAfterUpdate = await store.getLastSeenId();
 
     expect(lastSeenAfterUpdate).toBe(3);
+    await store.dispose();
   });
 
   it("should be able to subscribe to new changes on different store instance", async () => {
@@ -95,6 +97,8 @@ describe("Store", () => {
         break;
       }
     }
+    await storeForPublish.dispose();
+    await storeForSubscribe.dispose();
   });
 });
 
@@ -113,12 +117,10 @@ function simpleModel() {
 }
 
 async function clean(dbName) {
-  const client = await MongoClient.connect((process.env.MONGODB_URL || "mongodb://127.0.0.1:27017"), {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  });
+  const client = await MongoClient.connect((process.env.MONGODB_URL || "mongodb://127.0.0.1:27017"));
   const db = client.db(dbName);
   await db.dropDatabase();
+  await client.close();
 }
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
