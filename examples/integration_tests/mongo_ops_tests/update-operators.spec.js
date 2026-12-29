@@ -74,6 +74,28 @@ describe("field update operators", () => {
     expect((await zone("set-1")).name).toBe("renamed");
   });
 
+  test("`change` is an alias of `changes`", async () => {
+    await createZone("alias-1");
+    await h.commit("ZONE_REDESCRIBED", { id: "alias-1", note: "via change" });
+    expect((await zone("alias-1")).note).toBe("via change");
+  });
+
+  test("the store stamps __v and __op on every update", async () => {
+    await createZone("stamp-1");
+    const event = await h.commit("ZONE_RENAMED", { id: "stamp-1", name: "stamped" });
+    const doc = await zones.findOne({ id: "stamp-1" });
+    expect(doc.__v).toBe(event.id);
+    expect(doc.__op).toBe(0);
+  });
+
+  test("two events inserting the same id create two documents", async () => {
+    await createZone("replay-1");
+    await createZone("replay-1");
+    // the insert guard only skips re-applying the same event; without a
+    // unique index, a second event's insert is a new document
+    expect(await zones.countDocuments({ id: "replay-1" })).toBe(2);
+  });
+
   test("$unset", async () => {
     await createZone("unset-1", { note: "to be removed" });
     await h.commit("ZONE_NOTE_CLEARED", { id: "unset-1" });

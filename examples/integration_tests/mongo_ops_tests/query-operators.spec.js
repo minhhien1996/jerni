@@ -10,9 +10,9 @@ let h;
 let items;
 
 const SEED = [
-  { sku: "a", qty: 5, price: 10, kind: "tool", tags: ["red", "big"], size: { h: 10, w: 2 }, code: "AB-1", parts: [{ n: "x", q: 1 }, { n: "y", q: 5 }], spare: null, bits: 0b0101 },
-  { sku: "b", qty: 15, price: 20, kind: "tool", tags: ["blue"], size: { h: 3, w: 4 }, code: "ab-2", parts: [{ n: "x", q: 7 }], bits: 0b0011 },
-  { sku: "c", qty: 25, price: 5, kind: "seed", tags: ["red", "small"], size: { h: 1, w: 1 }, code: "CD-3", parts: [], label: "c" },
+  { sku: "a", qty: 5, price: 10, kind: "tool", tags: ["red", "big"], size: { h: 10, w: 2 }, code: "AB-1", parts: [{ n: "x", q: 1 }, { n: "y", q: 5 }], spare: null, bits: 0b0101, loc: [1, 1] },
+  { sku: "b", qty: 15, price: 20, kind: "tool", tags: ["blue"], size: { h: 3, w: 4 }, code: "ab-2", parts: [{ n: "x", q: 7 }], bits: 0b0011, loc: [9, 9] },
+  { sku: "c", qty: 25, price: 5, kind: "seed", tags: ["red", "small"], size: { h: 1, w: 1 }, code: "CD-3", parts: [], label: "c", loc: [4, 4] },
   { sku: "d", qty: 0, price: "n/a", kind: "seed", tags: [], size: { h: 8, w: 8 }, code: "XY-4", parts: [{ n: "z", q: 2 }], bits: 0b1000 },
 ];
 
@@ -81,6 +81,14 @@ const cases = [
   ["$bitsAnySet", { bits: { $bitsAnySet: 0b1100 } }, ["a", "d"]],
   ["$bitsAllClear", { bits: { $bitsAllClear: 0b0001 } }, ["d"]],
   ["$bitsAnyClear", { bits: { $bitsAnyClear: 0b0011 } }, ["a", "d"]],
+  // geospatial (no index needed for $geoWithin)
+  ["$geoWithin $box", { loc: { $geoWithin: { $box: [[0, 0], [5, 5]] } } }, ["a", "c"]],
+  ["$geoWithin $center", { loc: { $geoWithin: { $center: [[9, 9], 1] } } }, ["b"]],
+  [
+    "$geoWithin $geometry",
+    { loc: { $geoWithin: { $geometry: { type: "Polygon", coordinates: [[[3, 3], [6, 3], [6, 6], [3, 6], [3, 3]]] } } } },
+    ["c"],
+  ],
   // comment
   ["$comment", { kind: "tool", $comment: "tools only" }, ["a", "b"]],
 ];

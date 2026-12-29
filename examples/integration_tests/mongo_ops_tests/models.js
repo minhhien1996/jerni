@@ -50,6 +50,10 @@ const Zones = new Model({
     ZONE_RENAMED: ({ payload }) => ({
       updateOne: { where: { id: payload.id }, changes: { $set: { name: payload.name } } },
     }),
+    ZONE_REDESCRIBED: ({ payload }) => ({
+      // `change` is accepted as an alias of `changes`
+      updateOne: { where: { id: payload.id }, change: { $set: { note: payload.note } } },
+    }),
     ZONE_NOTE_CLEARED: ({ payload }) => ({
       updateOne: { where: { id: payload.id }, changes: { $unset: { note: "" } } },
     }),
