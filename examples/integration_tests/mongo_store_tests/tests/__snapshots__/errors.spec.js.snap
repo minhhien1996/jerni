@@ -21,7 +21,7 @@ Array [
   },
   id: 2
 }",
-  "[ERR] E11000 duplicate key error collection: e2e_mongo_errors.model_A_v1 index: id_1 dup key: { id: \\"1\\" }",
+  "[ERR] E11000 duplicate key error collection: e2e_mongo_errors.model_A_v1 index: id_1 dup key: { … }",
   "[INF] stop processing events",
   "[INF] start receiving data",
   "[INF] stop processing events",

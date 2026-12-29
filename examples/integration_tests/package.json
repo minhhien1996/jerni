@@ -11,9 +11,21 @@
   "devDependencies": {
     "heq-server": "^2.2.7",
     "micro": "^9.3.4",
-    "server-destroy": "^1.0.1"
+    "server-destroy": "^1.0.1",
+    "jest": "^29.7.0",
+    "mongodb": "~6.9.0"
   },
   "scripts": {
     "test": "NODE_ENV=production jest"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "setupFiles": [
+      "<rootDir>/test-setup.js"
+    ],
+    "snapshotFormat": {
+      "escapeString": true,
+      "printBasicPrototype": true
+    }
   }
 }

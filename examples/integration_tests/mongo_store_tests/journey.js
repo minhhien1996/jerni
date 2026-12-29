@@ -56,7 +56,7 @@ const modelB = new Model({
 module.exports = async function initialize(writeTo, dbName, logger, onError) {
   const mongoStore = await makeStore({
     name: "test_mongo_basic",
-    url: "mongodb://localhost:27017",
+    url: process.env.MONGODB_URL || "mongodb://127.0.0.1:27017",
     dbName,
     models: [modelA, modelB],
   });

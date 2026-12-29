@@ -100,7 +100,7 @@ jobs:
   # MongoDB 3.6 (production today) and 8.0 (the upgrade target). Run its tests
   # against every server major in between.
   store-mongo-servers:
-    name: store-mongo (mongo ${{ matrix.mongo }})
+    name: store-mongo + integration (mongo ${{ matrix.mongo }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -125,3 +125,9 @@ jobs:
       - name: Test
         working-directory: packages/store-mongo
         run: yarn test
+
+      # end-to-end: jerni + heq-server + store-mongo against this server, see
+      # examples/integration_tests/mongo_ops_tests/COVERAGE.md
+      - name: Integration tests
+        working-directory: examples/integration_tests
+        run: yarn test --ci

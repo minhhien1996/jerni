@@ -1,10 +1,10 @@
-const bufferTimeCount = require("@async-generator/buffer-time-count");
 const got = require("got");
 const map = require("@async-generator/map");
 const subject = require("@async-generator/subject");
 const JerniPersistenceTimeout = require("./JerniPersistenceTimeout");
 const version = require("../package.json").version;
 const backoff = require("./backoff");
+const bufferTimeCount = require("./bufferTimeCount");
 const commitEventToHeqServer = require("./commit");
 const makeRacer = require("./racer");
 const { nanoid } = require("nanoid");
@@ -91,6 +91,9 @@ module.exports = function createJourney({
 
   const last10 = [];
   let forcedStop = false;
+  // abort functions of the subscriptions opened by begin(), so dispose() can
+  // close them
+  const activeSubscriptions = new Set();
   let latestServer = null;
   let latestClient = null;
   let currentWriteTo = writeTo;
@@ -230,7 +233,7 @@ module.exports = function createJourney({
         }
 
         const actualWait = Date.now() - startTime;
-        const sinceCommitted = Date.now() - event.meta.occurred_at;
+        const sinceCommitted = getSinceCommitted(event);
         __onReport("events:waitFor:done", {
           data: { event, maxWait, actualWait, sinceCommitted },
         });
@@ -244,7 +247,7 @@ module.exports = function createJourney({
         const latestClient = await getLatestSuccessfulCheckPoint();
         if (latestClient >= event.id) {
           const actualWait = Date.now() - startTime;
-          const sinceCommitted = Date.now() - event.meta.occurred_at;
+          const sinceCommitted = getSinceCommitted(event);
           __onReport("events:waitFor:done", {
             data: { event, maxWait, actualWait, sinceCommitted },
           });
@@ -264,7 +267,7 @@ module.exports = function createJourney({
         }
 
         const actualWait = Date.now() - startTime;
-        const sinceCommitted = Date.now() - event.meta.occurred_at;
+        const sinceCommitted = getSinceCommitted(event);
         __onReport("events:waitFor:failed", {
           data: { event, maxWait, actualWait, sinceCommitted },
         });
@@ -320,15 +323,24 @@ module.exports = function createJourney({
     const [batch$, emit] = subject(buffer);
 
     async function connect() {
-      const [event$, abort] = await requestEvents({
+      const [event$, abort, isAborted] = await requestEvents({
         count: pulseCount,
         time: pulseTime,
       });
 
-      const incoming$ = bufferTimeCount(event$, pulseTime, pulseCount);
+      // an aborted subscription never ends its stream, so stop batching
+      // explicitly once it is aborted or the journey is disposed
+      const incoming$ = bufferTimeCount(
+        event$,
+        pulseTime,
+        pulseCount,
+        () => forcedStop || isAborted(),
+      );
 
       async function waitForOverflow() {
         while (buffer.length <= MAX) {
+          // stop polling once disposed, or the timer keeps the process alive
+          if (forcedStop) return new Promise(() => {});
           await sleep(100);
         }
 
@@ -557,14 +569,17 @@ module.exports = function createJourney({
       (x) => x,
     );
 
-    function abort() {
-      logger.info("aborting");
+    function abort({ silent = false } = {}) {
+      if (!silent) logger.info("aborting");
       aborted = true;
+      activeSubscriptions.delete(abort);
       request && request.abort();
     }
 
+    activeSubscriptions.add(abort);
+
     // return [spy(event$, "event"), abort];
-    return [dedupe(event$, (a, b) => a.id === b.id), abort];
+    return [dedupe(event$, (a, b) => a.id === b.id), abort, () => aborted];
   }
 
   async function* monitor(config = {}) {
@@ -624,6 +639,9 @@ module.exports = function createJourney({
 
   async function dispose() {
     forcedStop = true;
+    for (const abort of [...activeSubscriptions]) {
+      abort({ silent: true });
+    }
     logger.debug("disposing %d store(s)", stores.length);
     for (const store of stores) {
       await store.dispose();
@@ -747,4 +765,10 @@ async function bisect(store, events, offset = 0) {
   } catch (err) {
     return bisect(store, firstHalf, offset);
   }
+}
+
+// waitFor() also accepts a bare { id } (e.g. from a query), which has no meta
+function getSinceCommitted(event) {
+  const occurredAt = event.meta && event.meta.occurred_at;
+  return occurredAt ? Date.now() - occurredAt : undefined;
 }
