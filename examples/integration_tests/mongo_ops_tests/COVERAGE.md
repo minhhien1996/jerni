@@ -2,8 +2,10 @@
 
 These tests run the whole pipeline: `journey.commit()` → heq-server →
 subscriber journey → `@jerni/store-mongo` → MongoDB → `journey.getReader()`.
-CI runs them against MongoDB 3.6, 4.4, 5.0, 6.0, 7.0 and 8.0. Every case
-below must work on all of them, so nothing here needs a server newer than 3.6.
+CI runs them against MongoDB 3.6, 4.4, 5.0, 6.0, 7.0 and 8.0. Everything
+works on 3.6 except the cases marked "MongoDB ≥ x" in
+`index-and-stage-operators.spec.js`, which return early on older servers and
+run on every server that has the feature.
 
 Run locally (needs a MongoDB on `MONGODB_URL`, default `mongodb://127.0.0.1:27017`):
 
@@ -18,7 +20,9 @@ Files:
   reads) and a "worker" journey (projects) per test file
 - `models.js`: the read models and their transforms
 - `update-operators.spec.js`, `query-operators.spec.js`,
-  `pipeline-and-reads.spec.js`: the tests
+  `pipeline-and-reads.spec.js`, `index-and-stage-operators.spec.js`: the
+  tests. The last one creates a text and a 2dsphere index directly on the
+  read model collection, because the store creates no indexes.
 
 The operator lists follow the MongoDB manual's operator reference
 (<https://www.mongodb.com/docs/manual/reference/operator/>).
@@ -95,13 +99,12 @@ All in query-operators.spec.js, except where noted.
 | Array | element match on an array field, `$all`, `$size`, `$elemMatch`, dotted path into an array of documents, numeric index path |
 | Embedded documents | dotted path, whole-document equality |
 | Bitwise | `$bitsAllSet`, `$bitsAnySet`, `$bitsAllClear`, `$bitsAnyClear` |
-| Geospatial | `$geoWithin` with `$box`, `$center` and `$geometry` (Polygon) |
-| Misc | `$comment` |
+| Geospatial | `$geoWithin` with `$box`, `$center` and `$geometry` (Polygon); `$geoIntersects`, `$near`, `$nearSphere` (index-and-stage) |
+| Text | `$text` with words, a phrase and a negated word (index-and-stage) |
+| JavaScript | `$where` (index-and-stage) |
+| Misc | `$comment`; `$rand` in `$expr` (index-and-stage, MongoDB ≥ 4.4.2) |
 | Soft delete guard | `end_at: null` in update filters (update-operators › soft delete …) |
 
-Not covered: `$text`, `$near`, `$nearSphere` and `$geoIntersects` (they need
-an index, and the store creates none); `$where` (server-side JavaScript,
-deprecated and often disabled); `$rand` (needs 4.4.2).
 
 ## Aggregation
 
@@ -126,9 +129,32 @@ current event. The first test pins this down.
 | $facet, $sortByCount, $bucket, $count, $skip, $limit | `$facet`, `$sortByCount`, `$bucket`, `$count`, `$sort`, `$skip`, `$limit` |
 | expression operators in $project | `$concat`, `$toUpper`, `$size`, `$arrayElemAt`, `$in`, `$multiply`, `$switch`, `$filter`, `$strLenCP`, `$map`, `$ifNull` |
 
-Not covered because they need a newer server than 3.6: the `$set`/`$unset`
-stages (4.2), `$toString`/`$convert` and other type conversions (4.0),
-`$unionWith` (4.4), `$setWindowFields` (5.0), `$densify`/`$fill` (5.1/5.3).
+### More stages (index-and-stage-operators.spec.js)
+
+| Test | Stages and operators |
+| ---- | -------------------- |
+| $geoNear | `$geoNear` (2dsphere index, `distanceField`, `spherical`) |
+| $graphLookup | `$graphLookup` with `depthField` |
+| $sample | `$sample` |
+| $bucketAuto | `$bucketAuto` |
+| $redact | `$redact` with `$$PRUNE`/`$$KEEP` |
+| $collStats and $indexStats | `$collStats`, `$indexStats` |
+| $out | `$out` |
+| $merge (MongoDB ≥ 4.2) | `$merge` with `on`, `whenMatched: "merge"`, `whenNotMatched: "insert"` |
+| $set and $unset stages (MongoDB ≥ 4.2) | `$set`, `$unset` stages |
+| type conversion (MongoDB ≥ 4.0) | `$toString`, `$toInt`, `$convert` with `onError` |
+| $unionWith (MongoDB ≥ 4.4) | `$unionWith` with a pipeline |
+| $setWindowFields running total (MongoDB ≥ 5.0) | `$setWindowFields` with a document window |
+| $densify (MongoDB ≥ 5.1) | `$densify` |
+| $fill (MongoDB ≥ 5.3) | `$fill` with `locf` |
+
+### Not covered
+
+- Stages that do not read a collection, or need an admin context:
+  `$documents`, `$changeStream`, `$currentOp`, `$listSessions`,
+  `$listLocalSessions`, `$planCacheStats`, `$shardedDataDistribution`.
+  Change streams also need a replica set.
+- Atlas-only stages: `$search`, `$searchMeta`, `$vectorSearch`.
 
 ## Read-side collection API (`getReader()`)
 
@@ -141,3 +167,6 @@ stages (4.2), `$toString`/`$convert` and other type conversions (4.0),
 | `distinct` (with and without a filter, on an array field) | findOne, countDocuments, …; update-operators › deleteOne |
 | cursor `for await` + `batchSize` | cursor iteration with for await and a batch size |
 | `aggregate` | see above |
+| `$near` with `$maxDistance` (sorted by distance) | index-and-stage › $near sorts by distance |
+| `$nearSphere` | index-and-stage › $nearSphere |
+| `$text` with a `textScore` projection and sort | index-and-stage › $text with a textScore projection and sort |
