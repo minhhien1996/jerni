@@ -37,6 +37,7 @@ describe("error handling", () => {
       "e2e_mongo_errors",
       apiLogger,
     );
+    let subscriber;
     try {
       const ModelA = await journey.getReader(initialize.ModelA);
       const ModelB = await journey.getReader(initialize.ModelB);
@@ -119,6 +120,7 @@ describe("error handling", () => {
       expect(apiLogs).toHaveLength(0);
       expect(cliLogs).toMatchSnapshot("cli log");
     } finally {
+      if (subscriber) await subscriber.stop();
       server.destroy();
       await journey.dispose();
     }
@@ -155,6 +157,7 @@ describe("error handling", () => {
       "e2e_mongo_errors",
       apiLogger,
     );
+    let subscriber;
     try {
       const ModelA = await journey.getReader(initialize.ModelA);
       const ModelB = await journey.getReader(initialize.ModelB);
@@ -173,7 +176,7 @@ describe("error handling", () => {
       const d = defer();
 
       // trigger subscription
-      start(
+      subscriber = start(
         (output) => {
           outputs.push(output);
         },
@@ -209,6 +212,7 @@ describe("error handling", () => {
       expect(apiLogs).toHaveLength(0);
       expect(cliLogs).toMatchSnapshot("cli log");
     } finally {
+      if (subscriber) await subscriber.stop();
       server.destroy();
       await journey.dispose();
     }

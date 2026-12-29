@@ -25,6 +25,7 @@ describe("Mongo Basic", () => {
       apiLogger,
     );
 
+    let subscriber;
     try {
       await journey.commit({
         type: "created",
@@ -43,7 +44,7 @@ describe("Mongo Basic", () => {
         payload: { id: "2", name: "test_2_renamed" },
       });
 
-      start(
+      subscriber = start(
         (output) => {
           outputs.push(output);
         },
@@ -102,6 +103,7 @@ describe("Mongo Basic", () => {
       expect(apiLogs).toHaveLength(0);
       expect(cliLogs).toMatchSnapshot("cli log");
     } finally {
+      if (subscriber) await subscriber.stop();
       server.destroy();
       await journey.dispose();
     }

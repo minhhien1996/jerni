@@ -1,10 +1,10 @@
-const bufferTimeCount = require("@async-generator/buffer-time-count");
 const got = require("got");
 const map = require("@async-generator/map");
 const subject = require("@async-generator/subject");
 const JerniPersistenceTimeout = require("./JerniPersistenceTimeout");
 const version = require("../package.json").version;
 const backoff = require("./backoff");
+const bufferTimeCount = require("./bufferTimeCount");
 const commitEventToHeqServer = require("./commit");
 const makeRacer = require("./racer");
 const { nanoid } = require("nanoid");
@@ -323,12 +323,19 @@ module.exports = function createJourney({
     const [batch$, emit] = subject(buffer);
 
     async function connect() {
-      const [event$, abort] = await requestEvents({
+      const [event$, abort, isAborted] = await requestEvents({
         count: pulseCount,
         time: pulseTime,
       });
 
-      const incoming$ = bufferTimeCount(event$, pulseTime, pulseCount);
+      // an aborted subscription never ends its stream, so stop batching
+      // explicitly once it is aborted or the journey is disposed
+      const incoming$ = bufferTimeCount(
+        event$,
+        pulseTime,
+        pulseCount,
+        () => forcedStop || isAborted(),
+      );
 
       async function waitForOverflow() {
         while (buffer.length <= MAX) {
@@ -572,7 +579,7 @@ module.exports = function createJourney({
     activeSubscriptions.add(abort);
 
     // return [spy(event$, "event"), abort];
-    return [dedupe(event$, (a, b) => a.id === b.id), abort];
+    return [dedupe(event$, (a, b) => a.id === b.id), abort, () => aborted];
   }
 
   async function* monitor(config = {}) {
