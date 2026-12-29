@@ -46,8 +46,8 @@ goes through driver 6. **This is where almost all migration work is.**
 | `coll.save(doc)` | `replaceOne({ _id }, doc, { upsert: true })` |
 | `coll.findAndModify(...)` | `findOneAndUpdate` / `findOneAndReplace` / `findOneAndDelete` |
 | `coll.ensureIndex(spec)` | `createIndex(spec)` |
-| `coll.count(q)` | `countDocuments(q)`, or `estimatedDocumentCount()` without a filter |
-| `cursor.count()` | `coll.countDocuments(q)` with the same filter |
+| `coll.count(q)` | still works but is deprecated: use `countDocuments(q)`, or `estimatedDocumentCount()` without a filter |
+| `cursor.count()` | still works but is deprecated: use `coll.countDocuments(q)` with the same filter |
 | `coll.group`, `coll.mapReduce`, `geoHaystackSearch` | `aggregate([...])` |
 | `find(q, { name: 1 })` (projection as 2nd arg) | `find(q, { projection: { name: 1 } })`. The old form was already ignored by driver 3, so such code has been fetching whole documents. |
 
@@ -125,8 +125,10 @@ The error passed to `begin()`'s `onError` handler when a write fails:
    ```sh
    # result shapes and options that changed silently
    grep -rnE "findOneAnd(Update|Replace|Delete)|returnOriginal|\.ops\b|result\.result|\.result\.(n|nModified)\b|\bn(Inserted|Matched|Modified|Upserted|Removed)\b" src
-   # removed methods and callbacks
-   grep -rnE "\.(insert|update|remove|save|findAndModify|ensureIndex|group|mapReduce)\(|\.count\(" src
+   # removed methods
+   grep -rnE "\.(insert|update|remove|save|findAndModify|ensureIndex|group|mapReduce)\(" src
+   # deprecated, still working: count() on collections and cursors
+   grep -rnE "\.count\(" src
    # BSON and connection options
    grep -rnE "ObjectID\b|mongoClientOpts|poolSize|autoReconnect|reconnectTries|useUnifiedTopology|useNewUrlParser" src
    # write error handling
