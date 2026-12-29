@@ -63,6 +63,9 @@ this package first and the database server afterwards.
 
 ## Migrating from 1.x to 2.x
 
+The full guide, with before/after tables, search patterns and a rollout
+order, is in [MIGRATION.md](./MIGRATION.md). In short:
+
 `store.getDriver(model)` (and `journey.getReader(model)`) return the driver's
 `Collection`, so application code that queries read models sees the driver
 upgrade from 3.x to 6.x. Check your read-side code for:
@@ -90,7 +93,8 @@ upgrade from 3.x to 6.x. Check your read-side code for:
   `useUnifiedTopology` and `useNewUrlParser` have no effect and only log a
   deprecation warning; the store no longer sets them itself.
 - **Write errors**: `JerniStoreMongoWriteError` keeps `model`, `code` and `op`,
-  and adds `writeErrors` and `cause` (the driver's `MongoBulkWriteError`).
+  drops `err`, and adds `writeErrors` and `cause` (the driver's
+  `MongoBulkWriteError`). `message` comes from the first write error.
 
 See the driver's upgrade notes for everything else:
 https://www.mongodb.com/docs/drivers/node/current/upgrade/

@@ -11,7 +11,8 @@
     "Store.js",
     "makeStore.js",
     "Model.js",
-    "yarn.lock"
+    "yarn.lock",
+    "MIGRATION.md"
   ],
   "repository": "https://github.com/tungv/jerni",
   "author": "Tung Vu <me@tungv.com>",
