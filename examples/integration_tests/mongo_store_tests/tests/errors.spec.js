@@ -118,7 +118,7 @@ describe("error handling", () => {
         }),
       ]);
       expect(apiLogs).toHaveLength(0);
-      expect(cliLogs).toMatchSnapshot("cli log");
+      expect(cliLogs.map(maskDupKey)).toMatchSnapshot("cli log");
     } finally {
       if (subscriber) await subscriber.stop();
       server.destroy();
@@ -210,7 +210,7 @@ describe("error handling", () => {
         }),
       ]);
       expect(apiLogs).toHaveLength(0);
-      expect(cliLogs).toMatchSnapshot("cli log");
+      expect(cliLogs.map(maskDupKey)).toMatchSnapshot("cli log");
     } finally {
       if (subscriber) await subscriber.stop();
       server.destroy();
@@ -231,4 +231,10 @@ function defer() {
     resolve,
     reject,
   };
+}
+
+// The server formats the key of a duplicate key error differently across
+// versions (3.6 omits the field name), so keep only the stable part.
+function maskDupKey(line) {
+  return line.replace(/ dup key: \{.*\}/, " dup key: { … }");
 }
