@@ -49,3 +49,48 @@ module.exports = async function() {
   return journey;
 };
 ```
+
+## Compatibility
+
+| `@jerni/store-mongo` | MongoDB Node.js driver | MongoDB server | Node.js |
+| -------------------- | ---------------------- | -------------- | ------- |
+| 1.x                  | 3.x (3.7)              | 2.6 – 5.0      | ≥ 12    |
+| 2.x                  | 6.9.x (pinned `~6.9`)  | 3.6 – 8.0      | ≥ 20    |
+
+The driver is pinned to 6.9.x because it is the newest driver line that still
+supports MongoDB 3.6 while fully supporting 8.0, so applications can upgrade
+this package first and the database server afterwards.
+
+## Migrating from 1.x to 2.x
+
+`store.getDriver(model)` (and `journey.getReader(model)`) return the driver's
+`Collection`, so application code that queries read models sees the driver
+upgrade from 3.x to 6.x. Check your read-side code for:
+
+- **Callbacks** are no longer supported. Use promises / `await`.
+- **Removed legacy methods**: `insert`, `update`, `remove`, `save`,
+  `findAndModify`, `ensureIndex`, `group`, `mapReduce`, `geoHaystackSearch`.
+  Use `insertOne/Many`, `updateOne/Many`, `deleteOne/Many`, `findOneAndUpdate`,
+  `createIndex`, `aggregate`.
+- **Find options**: pass projections as `{ projection: { ... } }`. The second
+  argument of `find(filter, options)` is options; a bare projection there was
+  already ignored by 3.x and still is.
+- **Counting**: prefer `countDocuments` / `estimatedDocumentCount` over the
+  deprecated `count()` and `cursor.count()`.
+- **Result shapes**: write results expose `acknowledged`, `insertedId(s)`,
+  `matchedCount`, `modifiedCount`, `upsertedId`, `deletedCount`. `result.result`
+  and `result.ops` are gone. `findOneAndUpdate/Replace/Delete` resolve to the
+  document itself (pass `includeResultMetadata: true` for `{ value, ok }`), and
+  `returnOriginal` is replaced by `returnDocument: "before" | "after"`.
+- **BSON**: use `ObjectId` (not `ObjectID`) from `mongodb`. BSON values created
+  by another copy of the driver or of `bson` (e.g. 1.x) cannot be written
+  through this driver.
+- **`mongoClientOpts`**: `poolSize` (now `maxPoolSize`), `autoReconnect` and
+  `reconnectTries` throw `MongoParseError: option … is not supported`.
+  `useUnifiedTopology` and `useNewUrlParser` have no effect and only log a
+  deprecation warning; the store no longer sets them itself.
+- **Write errors**: `JerniStoreMongoWriteError` keeps `model`, `code` and `op`,
+  and adds `writeErrors` and `cause` (the driver's `MongoBulkWriteError`).
+
+See the driver's upgrade notes for everything else:
+https://www.mongodb.com/docs/drivers/node/current/upgrade/

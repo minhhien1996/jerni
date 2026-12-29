@@ -54,11 +54,8 @@ module.exports = async function makeStore(config = {}) {
           // FIXME: this can be optimized by including all models in one request
           const coll = db.collection(getCollectionName(model));
           const [mostRecentlyUpdated] = await coll
-            .find({}, { __v: 1, __op: 1 })
-            .sort([
-              ["__v", "desc"],
-              ["__op", "desc"],
-            ])
+            .find({}, { projection: { __v: 1, __op: 1 } })
+            .sort({ __v: -1, __op: -1 })
             .limit(1)
             .toArray();
 
@@ -135,12 +132,12 @@ module.exports = async function makeStore(config = {}) {
           const modelOpsResult = await coll.bulkWrite(ops);
           if (hasStopped) return {};
           const changes = {};
-          if (modelOpsResult.nUpserted)
-            changes.added = modelOpsResult.nUpserted;
-          if (modelOpsResult.nModified)
-            changes.modified = modelOpsResult.nModified;
-          if (modelOpsResult.nRemoved)
-            changes.removed = modelOpsResult.nRemoved;
+          if (modelOpsResult.upsertedCount)
+            changes.added = modelOpsResult.upsertedCount;
+          if (modelOpsResult.modifiedCount)
+            changes.modified = modelOpsResult.modifiedCount;
+          if (modelOpsResult.deletedCount)
+            changes.removed = modelOpsResult.deletedCount;
 
           return [modelName, changes];
         } catch (bulkWriteError) {
@@ -308,12 +305,7 @@ module.exports = async function makeStore(config = {}) {
 };
 
 async function connect(url, opts) {
-  const client = await MongoClient.connect(url, {
-    useUnifiedTopology: true,
-    useNewUrlParser: true,
-    ...opts,
-  });
-  return client;
+  return MongoClient.connect(url, opts);
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
