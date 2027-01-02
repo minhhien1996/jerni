@@ -21,8 +21,29 @@ module.exports = class JerniStoreMongoWriteError extends Error {
     // the operation that failed first, as sent to bulkWrite
     this.op = firstWriteError ? getOp(firstWriteError) : undefined;
     this.cause = bulkWriteError;
+
+    // 1.x exposed the failed write as `err`. Kept as a deprecated,
+    // non-enumerable alias so old onError handlers keep working.
+    Object.defineProperty(this, "err", {
+      enumerable: false,
+      configurable: true,
+      get() {
+        warnErrDeprecated();
+        return firstWriteError;
+      },
+    });
   }
 };
+
+let errDeprecationWarned = false;
+function warnErrDeprecated() {
+  if (errDeprecationWarned) return;
+  errDeprecationWarned = true;
+  process.emitWarning(
+    "JerniStoreMongoWriteError#err is deprecated. Use writeErrors[0], code and op, or cause.",
+    { type: "DeprecationWarning", code: "JERNI_STORE_MONGO_ERR" },
+  );
+}
 
 function toArray(writeErrors) {
   if (!writeErrors) return [];
