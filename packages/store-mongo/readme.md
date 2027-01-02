@@ -37,6 +37,11 @@ module.exports = async function() {
       collection1, // see more about models below
       collection2,
     ],
+    // optional:
+    // mongoClientOpts: { maxPoolSize: 10 }, // passed to MongoClient
+    // logger: console, // anything with warn(); receives the store's warnings
+    // legacyWarnings: true, // log read-side code written for driver 3 (staging/tests),
+    //                       // also enabled by JERNI_STORE_MONGO_LEGACY_WARNINGS=1
   });
 
   // at this point, mongoStore is ready to use
@@ -88,12 +93,15 @@ upgrade from 3.x to 6.x. Check your read-side code for:
 - **BSON**: use `ObjectId` (not `ObjectID`) from `mongodb`. BSON values created
   by another copy of the driver or of `bson` (e.g. 1.x) cannot be written
   through this driver.
-- **`mongoClientOpts`**: `poolSize` (now `maxPoolSize`), `autoReconnect` and
-  `reconnectTries` throw `MongoParseError: option … is not supported`.
-  `useUnifiedTopology` and `useNewUrlParser` have no effect and only log a
-  deprecation warning; the store no longer sets them itself.
+- **`mongoClientOpts`**: options driver 6 rejects (`poolSize`,
+  `autoReconnect`, `reconnectTries`, the `ssl*` options, …) are translated or
+  dropped, with one warning each at startup. Update your config to the new
+  names.
+- **Staging check**: set `JERNI_STORE_MONGO_LEGACY_WARNINGS=1` (or pass
+  `legacyWarnings: true`) to log read-side code that still relies on driver 3
+  behaviour, such as projections passed as options or `findOneAndUpdate(…).value`.
 - **Write errors**: `JerniStoreMongoWriteError` keeps `model`, `code` and `op`,
-  drops `err`, and adds `writeErrors` and `cause` (the driver's
+  deprecates `err`, and adds `writeErrors` and `cause` (the driver's
   `MongoBulkWriteError`). `message` comes from the first write error.
 
 See the driver's upgrade notes for everything else:

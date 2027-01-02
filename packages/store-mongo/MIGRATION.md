@@ -82,17 +82,25 @@ explicitly.
 
 ### 3. Connection options (`mongoClientOpts`)
 
-| Option | 2.x behaviour | Use instead |
-| ------ | ------------- | ----------- |
-| `poolSize` | throws `MongoParseError` | `maxPoolSize` |
-| `autoReconnect`, `reconnectTries`, `reconnectInterval` | throw `MongoParseError` | nothing: the driver retries by itself (see `serverSelectionTimeoutMS`, `retryReads`, `retryWrites`) |
-| `bufferMaxEntries`, `keepAlive`, `ha`, `haInterval` | throw `MongoParseError` | remove |
-| `useUnifiedTopology`, `useNewUrlParser` | deprecation warning only | remove them; the store no longer sets them |
+Driver 6 rejects many options driver 3 accepted, with `MongoParseError:
+option <name> is not supported`. The store translates them so a 1.x config
+still starts, and logs one warning per option at startup:
 
-Checked against driver 6.9.0: an unsupported option makes `makeStore()` fail
-at startup with `MongoParseError: option <name> is not supported`.
+| Option in 1.x config | What 2.x does | Change your config to |
+| -------------------- | ------------- | --------------------- |
+| `poolSize`, `minSize` | renamed | `maxPoolSize`, `minPoolSize` |
+| `sslCA`, `sslCert`, `sslKey`, `sslPass` | renamed | `ca`, `cert`, `key`, `passphrase` |
+| `sslValidate: false` | renamed and inverted | `tlsAllowInvalidCertificates: true` |
+| `autoReconnect`, `auto_reconnect`, `reconnectTries`, `reconnectInterval`, `numberOfRetries` | dropped | nothing: the driver retries by itself (see `serverSelectionTimeoutMS`, `retryReads`, `retryWrites`) |
+| `bufferMaxEntries`, `keepAlive`, `keepAliveInitialDelay`, `ha`, `haInterval`, `domainsEnabled`, `loggerLevel`, `logger`, `promiseLibrary`, `validateOptions` | dropped | remove them |
+| `useUnifiedTopology`, `useNewUrlParser` | dropped (driver 6 only warns about them) | remove them |
+| `useFindAndModify`, `useCreateIndex` (mongoose options) | dropped | remove them |
 
-The same applies to options in the connection string.
+When both an old and a new name are given, the new one wins. The translation
+covers the options object only: options in the connection string are passed
+to the driver as they are. Other options driver 6 rejects still fail at
+startup. The warnings go to the store's `logger` option (anything with a
+`warn()` method), or to `console.warn`.
 
 ### 4. `JerniStoreMongoWriteError`
 
@@ -104,7 +112,7 @@ The error passed to `begin()`'s `onError` handler when a write fails:
 | `code` | server error code | same (taken from the first write error when the bulk error has none) |
 | `op` | failed operation | same intent: the first failed operation as sent to `bulkWrite` (`{ q, u, … }`) |
 | `message` | `errmsg` of the bulk error | `errmsg` of the first write error. The text can differ between server versions, so match on `code`, not on the message. |
-| `err` | inner error | **removed**; use `writeErrors` or `cause` |
+| `err` | inner error | **deprecated**: still returns the first write error (not enumerable, so it no longer shows up in logs of the error), and the first read emits a `DeprecationWarning`. Use `writeErrors` or `cause`. |
 | `writeErrors` | | new: the driver's write errors |
 | `cause` | | new: the driver's `MongoBulkWriteError` |
 
@@ -116,9 +124,50 @@ The error passed to `begin()`'s `onError` handler when a write fails:
 - `mongo-heartbeat` and `saslprep` are no longer dependencies of the store.
   Add them to your own `package.json` if you used them directly.
 
+## Finding legacy read-side code in staging
+
+Some driver 3 habits still run on driver 6, but do the wrong thing without an
+error: a projection passed as options is ignored, `findOneAndUpdate(...).value`
+is `undefined`, a callback is never called. The store can log these as they
+happen. Turn it on in a test or staging environment:
+
+```sh
+JERNI_STORE_MONGO_LEGACY_WARNINGS=1
+```
+
+or per store with `makeStore({ …, legacyWarnings: true })` (the option wins
+over the environment variable). It does not depend on jerni's dev mode.
+
+The collections returned by `getReader()` / `getDriver()` are then wrapped, and
+each legacy use logs one line per call site, through the store's `logger`
+(or `console.warn`):
+
+```
+[@jerni/store-mongo] legacy usage: find(filter, options) has unknown option(s) id. If this is a projection it is ignored and whole documents come back: use find(filter, { projection: { … } }). (collection areas_v3, at /app/src/graphql/Area/Area.resolver.js:84:21)
+```
+
+It reports:
+
+| Use | Why it matters |
+| --- | -------------- |
+| `find`/`findOne` with unknown options, or `{ fields }` | a projection passed as options is ignored |
+| `count()`, `cursor.count()` | deprecated |
+| reading `.value`, `.ok` or `.lastErrorObject` on a `findOneAnd*` result | the result is the document itself, so these are `undefined` |
+| `returnOriginal` on `findOneAnd*` | ignored; use `returnDocument` |
+| reading `.ops`, `.result` or the bulk `n*` fields on write results | no longer returned |
+| a callback as the last argument | never called |
+| `insert`, `update`, `remove`, `save`, `ensureIndex`, … | removed (the call still fails, but the warning names the replacement) |
+
+Nothing else changes: every call reaches the real collection and returns its
+real result, and the wrapped collection is still `instanceof Collection`. The
+wrapper adds a little work to every call, so leave it off in production.
+Transforms and the store's own writes are not wrapped.
+
 ## Step by step
 
-1. **Find the affected code.** In each application that uses jerni, search the
+1. **Find the affected code.** Run your tests and a manual pass in staging
+   with `JERNI_STORE_MONGO_LEGACY_WARNINGS=1` (see above). Also, in each
+   application that uses jerni, search the
    read side, meaning code that uses `getReader(`, `getDriver(` or anything those
    collections are passed to:
 

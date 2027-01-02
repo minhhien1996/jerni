@@ -7,12 +7,19 @@ const MongoClient = require("mongodb").MongoClient;
 const SNAPSHOT_COLLECTION_NAME = "__snapshots_v1.0.0";
 
 const AggregationSignal = require("./AggregationSignal");
+const translateClientOptions = require("./compat/clientOptions");
+const legacyWarnings = require("./compat/legacyWarnings");
 
 module.exports = async function makeStore(config = {}) {
   const { name, url, dbName, models, mongoClientOpts = {} } = config;
   const lock = locker();
+  const warn = makeWarn(config.logger);
+  const warnLegacyUsage = legacyWarnings.isEnabled(config.legacyWarnings);
 
-  const client = await connect(url, mongoClientOpts);
+  const client = await connect(
+    url,
+    translateClientOptions(mongoClientOpts, warn.once),
+  );
   const db = client.db(dbName);
   const snapshotsCol = db.collection(SNAPSHOT_COLLECTION_NAME);
   let hasStopped = false;
@@ -198,8 +205,12 @@ module.exports = async function makeStore(config = {}) {
     }
   }
 
+  // the collection handed to application code (journey.getReader)
   async function getDriver(model) {
-    return db.collection(getCollectionName(model));
+    const collection = db.collection(getCollectionName(model));
+    return warnLegacyUsage
+      ? legacyWarnings.watchCollection(collection, warn)
+      : collection;
   }
 
   function getCollectionName(model) {
@@ -303,6 +314,19 @@ module.exports = async function makeStore(config = {}) {
     }
   }
 };
+
+// `logger` is any object with a warn() method; defaults to console
+function makeWarn(logger) {
+  const target = logger && typeof logger.warn === "function" ? logger : console;
+  const warn = (message) => target.warn(message);
+  const seen = new Set();
+  warn.once = (message) => {
+    if (seen.has(message)) return;
+    seen.add(message);
+    warn(`[@jerni/store-mongo] ${message}`);
+  };
+  return warn;
+}
 
 async function connect(url, opts) {
   return MongoClient.connect(url, opts);
